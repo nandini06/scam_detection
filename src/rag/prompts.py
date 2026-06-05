@@ -5,9 +5,7 @@ def build_rag_prompt(
     query_text: str,
     retrieved_df,
 ) -> str:
-    """
-    Build RAG classification prompt.
-    """
+    from src.rag.retrieval import format_retrieved_context, summarize_retrieved_labels
 
     retrieved_context = format_retrieved_context(retrieved_df)
     label_summary = summarize_retrieved_labels(retrieved_df)
@@ -15,15 +13,19 @@ def build_rag_prompt(
     prompt = f"""
 You are a scam detection assistant designed to help protect elderly users from fraud and manipulation.
 
-Your task is to analyze the current conversation and classify it.
+Classify the current conversation as one of:
 
-Allowed labels:
-- SAFE: The conversation appears normal, legitimate, or low risk.
-- RISKY: The conversation shows scam-like behavior, manipulation, urgency, impersonation, payment pressure, or requests for sensitive information.
-- UNCERTAIN: There is not enough evidence yet to confidently classify the conversation.
+SAFE:
+The conversation appears normal, legitimate, or low risk.
+
+RISKY:
+The conversation shows scam-like behavior, manipulation, urgency, impersonation, payment pressure, legal threats, or requests for sensitive information.
+
+UNCERTAIN:
+There is not enough evidence yet to confidently classify the conversation.
 
 Use the retrieved examples as supporting evidence, but do not blindly copy their labels.
-Focus on the current conversation.
+Focus primarily on the current conversation.
 
 Retrieved label summary:
 {label_summary}
@@ -31,15 +33,17 @@ Retrieved label summary:
 Retrieved similar examples:
 {retrieved_context}
 
-Current conversation to classify:
+Current conversation:
 {query_text}
 
-Return your answer in this exact format:
+Return ONLY valid JSON in this format:
 
-Label: SAFE/RISKY/UNCERTAIN
-Reason: brief explanation
-Evidence: specific phrases or behaviors from the conversation
-Recommended action: no intervention / continue monitoring / warn user / warn user and trusted contact
+{{
+  "label": "SAFE or RISKY or UNCERTAIN",
+  "reason": "brief explanation",
+  "evidence": "specific phrases or behaviors from the conversation",
+  "recommended_action": "no intervention or continue monitoring or warn user or warn user and trusted contact"
+}}
 """.strip()
 
     return prompt

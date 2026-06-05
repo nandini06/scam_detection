@@ -1,0 +1,10 @@
+RAG Error Analysis Summary
+
+Total predictions: 10
+
+Error type counts:
+error_type
+CORRECT    10
+
+Saved detailed error rows to:
+outputs\rag_error_analysis.csv
