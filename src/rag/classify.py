@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from src.rag.llm_clients.model_router import call_model
 from src.rag.retrieval import retrieve_similar_chunks
 from src.rag.prompts import build_rag_prompt
 
@@ -90,14 +91,14 @@ def call_llm_classifier(
             "raw_output": content,
         }
 
-
 def classify_with_rag(
     query_text: str,
     index_path: Path,
     metadata_path: Path,
-    top_k: int = 5,
+    top_k: int = 3,
     embedding_model_name: str = "all-MiniLM-L6-v2",
-    llm_model_name: str = DEFAULT_LLM_MODEL,
+    provider: str = "gemini",
+    llm_model_name: str = "gemini-2.5-flash",
 ) -> dict[str, Any]:
     retrieved_df = retrieve_similar_chunks(
         query_text=query_text,
@@ -112,8 +113,9 @@ def classify_with_rag(
         retrieved_df=retrieved_df,
     )
 
-    llm_result = call_llm_classifier(
+    llm_result = call_model(
         prompt=prompt,
+        provider=provider,
         model_name=llm_model_name,
     )
 
@@ -122,8 +124,9 @@ def classify_with_rag(
         "prediction": llm_result,
         "retrieved_chunks": retrieved_df.to_dict(orient="records"),
         "prompt": prompt,
+        "provider": provider,
+        "llm_model_name": llm_model_name,
     }
-
 
 def classify_chunks_dataframe(
     df: pd.DataFrame,
@@ -134,6 +137,8 @@ def classify_chunks_dataframe(
     max_rows: int | None = None,
     delay_seconds: float = 10.0,
     checkpoint_path: Path | None = None,
+    provider: str = "gemini",
+    llm_model_name: str = "gemini-2.5-flash",
 ) -> pd.DataFrame:
     if text_column not in df.columns:
         raise ValueError(f"Missing text column: {text_column}")
@@ -173,6 +178,8 @@ def classify_chunks_dataframe(
             index_path=index_path,
             metadata_path=metadata_path,
             top_k=top_k,
+            provider=provider,
+            llm_model_name=llm_model_name,
         )
 
         prediction = output["prediction"]
@@ -185,7 +192,11 @@ def classify_chunks_dataframe(
             "reason": prediction.get("reason", ""),
             "evidence": prediction.get("evidence", ""),
             "recommended_action": prediction.get("recommended_action", ""),
+            "raw_output": prediction.get("raw_output", ""),
+            "raw_error": prediction.get("raw_error", ""),
             "query_text": query_text,
+            "provider": provider,
+            "llm_model_name": llm_model_name,
         }
 
         results.append(result_row)
