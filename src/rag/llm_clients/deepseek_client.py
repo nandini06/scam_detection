@@ -19,8 +19,16 @@ def get_deepseek_client() -> OpenAI:
     if not api_key:
         raise ValueError("DEEPSEEK_API_KEY not found in .env file.")
 
+    if api_key.strip() in {
+        "your_deepseek_api_key_here",
+        "your_api_key_here",
+        "placeholder",
+        "",
+    }:
+        raise ValueError("DEEPSEEK_API_KEY is still a placeholder. Add your real DeepSeek key.")
+
     return OpenAI(
-        api_key=api_key,
+        api_key=api_key.strip(),
         base_url="https://api.deepseek.com",
     )
 

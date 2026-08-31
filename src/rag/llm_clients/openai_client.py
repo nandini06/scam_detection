@@ -19,7 +19,15 @@ def get_openai_client() -> OpenAI:
     if not api_key:
         raise ValueError("OPENAI_API_KEY not found in .env file.")
 
-    return OpenAI(api_key=api_key)
+    if api_key.strip() in {
+        "your_openai_api_key_here",
+        "your_api_key_here",
+        "placeholder",
+        "",
+    }:
+        raise ValueError("OPENAI_API_KEY is still a placeholder. Add your real OpenAI key.")
+
+    return OpenAI(api_key=api_key.strip())
 
 
 def call_openai_model(
@@ -36,7 +44,8 @@ def call_openai_model(
                     "role": "system",
                     "content": (
                         "You are a precise scam detection classifier. "
-                        "Return only valid JSON."
+                        "Return only a single valid JSON object. "
+                        "Do not include markdown, explanations, or code fences."
                     ),
                 },
                 {

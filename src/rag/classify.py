@@ -1,5 +1,7 @@
 import json
 import os
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -12,12 +14,15 @@ from src.rag.llm_clients.model_router import call_model
 from src.rag.retrieval import retrieve_similar_chunks
 from src.rag.prompts import build_rag_prompt
 
-import time
-
 
 load_dotenv()
 
 DEFAULT_LLM_MODEL = "gemini-2.5-flash-lite"
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
 
 def normalize_llm_result(result: dict[str, Any]) -> dict[str, Any]:
     label = str(result.get("label", "UNCERTAIN")).strip().upper()
@@ -113,10 +118,41 @@ def classify_with_rag(
         retrieved_df=retrieved_df,
     )
 
+    request_start_timestamp = utc_now_iso()
+    request_start_perf = time.perf_counter()
+
     llm_result = call_model(
         prompt=prompt,
         provider=provider,
         model_name=llm_model_name,
+    )
+
+    request_end_perf = time.perf_counter()
+    request_end_timestamp = utc_now_iso()
+    latency_seconds = request_end_perf - request_start_perf
+
+    retrieved_chunk_ids = []
+    retrieved_labels = []
+    retrieved_similarity_scores = []
+
+    if not retrieved_df.empty:
+        if "chunk_id" in retrieved_df.columns:
+            retrieved_chunk_ids = retrieved_df["chunk_id"].astype(str).tolist()
+
+        if "chunk_final_label" in retrieved_df.columns:
+            retrieved_labels = (
+                retrieved_df["chunk_final_label"].astype(str).tolist()
+            )
+
+        if "similarity_score" in retrieved_df.columns:
+            retrieved_similarity_scores = [
+                float(x) for x in retrieved_df["similarity_score"].tolist()
+            ]
+
+    avg_retrieved_similarity_score = (
+        sum(retrieved_similarity_scores) / len(retrieved_similarity_scores)
+        if retrieved_similarity_scores
+        else 0.0
     )
 
     return {
@@ -126,6 +162,15 @@ def classify_with_rag(
         "prompt": prompt,
         "provider": provider,
         "llm_model_name": llm_model_name,
+        "request_start_timestamp": request_start_timestamp,
+        "request_end_timestamp": request_end_timestamp,
+        "latency_seconds": latency_seconds,
+        "top_k": top_k,
+        "retrieved_chunk_ids": retrieved_chunk_ids,
+        "retrieved_labels": retrieved_labels,
+        "retrieved_similarity_scores": retrieved_similarity_scores,
+        "avg_retrieved_similarity_score": avg_retrieved_similarity_score,
+        "prompt_char_length": len(prompt),
     }
 
 def classify_chunks_dataframe(
@@ -139,6 +184,9 @@ def classify_chunks_dataframe(
     checkpoint_path: Path | None = None,
     provider: str = "gemini",
     llm_model_name: str = "gemini-2.5-flash",
+    experiment_name: str = "",
+    model_family: str = "",
+    access_route: str = "",
 ) -> pd.DataFrame:
     if text_column not in df.columns:
         raise ValueError(f"Missing text column: {text_column}")
@@ -149,24 +197,37 @@ def classify_chunks_dataframe(
         work_df = work_df.head(max_rows).copy()
 
     existing_results = []
-    completed_chunk_ids = set()
+    completed_keys = set()
 
     if checkpoint_path is not None and checkpoint_path.exists():
         checkpoint_df = pd.read_csv(checkpoint_path)
         existing_results = checkpoint_df.to_dict(orient="records")
 
-        if "chunk_id" in checkpoint_df.columns:
-            completed_chunk_ids = set(checkpoint_df["chunk_id"].astype(str))
+        required_key_cols = {"chunk_id", "provider", "llm_model_name"}
+        if required_key_cols.issubset(set(checkpoint_df.columns)):
+            completed_keys = set(
+                zip(
+                    checkpoint_df["chunk_id"].astype(str),
+                    checkpoint_df["provider"].astype(str),
+                    checkpoint_df["llm_model_name"].astype(str),
+                )
+            )
+        elif "chunk_id" in checkpoint_df.columns:
+            completed_keys = set(
+                (str(chunk_id), provider, llm_model_name)
+                for chunk_id in checkpoint_df["chunk_id"].astype(str)
+            )
 
-        print(f"Loaded checkpoint with {len(completed_chunk_ids)} completed rows.")
+        print(f"Loaded checkpoint with {len(completed_keys)} completed rows.")
 
     results = existing_results
 
     for i, (_, row) in enumerate(work_df.iterrows(), start=1):
         chunk_id = str(row.get("chunk_id", ""))
+        row_key = (chunk_id, provider, llm_model_name)
 
-        if chunk_id in completed_chunk_ids:
-            print(f"Skipping already completed chunk_id={chunk_id}")
+        if row_key in completed_keys:
+            print(f"Skipping already completed row: {row_key}")
             continue
 
         query_text = str(row[text_column])
@@ -183,20 +244,55 @@ def classify_chunks_dataframe(
         )
 
         prediction = output["prediction"]
+        prompt_char_length = int(output.get("prompt_char_length", 0))
+        output_char_length = len(str(prediction))
+        estimated_input_tokens = round(prompt_char_length / 4)
+        estimated_output_tokens = round(output_char_length / 4)
+        estimated_total_tokens = (
+            estimated_input_tokens + estimated_output_tokens
+        )
 
         result_row = {
+            "experiment_name": experiment_name,
+            "provider": provider,
+            "llm_model_name": llm_model_name,
+            "model_family": model_family,
+            "access_route": access_route,
             "chunk_id": row.get("chunk_id", ""),
             "conversation_id": row.get("conversation_id", ""),
             "true_label": row.get("chunk_final_label", ""),
             "predicted_label": prediction.get("label", ""),
+            "recommended_action": prediction.get("recommended_action", ""),
             "reason": prediction.get("reason", ""),
             "evidence": prediction.get("evidence", ""),
-            "recommended_action": prediction.get("recommended_action", ""),
             "raw_output": prediction.get("raw_output", ""),
             "raw_error": prediction.get("raw_error", ""),
             "query_text": query_text,
-            "provider": provider,
-            "llm_model_name": llm_model_name,
+            "request_start_timestamp": output.get(
+                "request_start_timestamp", ""
+            ),
+            "request_end_timestamp": output.get("request_end_timestamp", ""),
+            "latency_seconds": output.get("latency_seconds", 0.0),
+            "top_k": output.get("top_k", top_k),
+            "retrieved_chunk_ids": "|".join(
+                output.get("retrieved_chunk_ids", [])
+            ),
+            "retrieved_labels": "|".join(
+                output.get("retrieved_labels", [])
+            ),
+            "retrieved_similarity_scores": "|".join(
+                str(x)
+                for x in output.get("retrieved_similarity_scores", [])
+            ),
+            "avg_retrieved_similarity_score": output.get(
+                "avg_retrieved_similarity_score", 0.0
+            ),
+            "prompt_char_length": prompt_char_length,
+            "output_char_length": output_char_length,
+            "estimated_input_tokens": estimated_input_tokens,
+            "estimated_output_tokens": estimated_output_tokens,
+            "estimated_total_tokens": estimated_total_tokens,
+            "estimated_cost_usd": 0.0,
         }
 
         results.append(result_row)
