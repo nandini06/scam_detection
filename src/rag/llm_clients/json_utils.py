@@ -39,7 +39,7 @@ def normalize_llm_result(result: dict[str, Any]) -> dict[str, Any]:
     if label not in {"SAFE", "RISKY", "UNCERTAIN"}:
         label = "UNCERTAIN"
 
-    return {
+    normalized = {
         "label": label,
         "reason": str(result.get("reason", "")).strip(),
         "evidence": str(result.get("evidence", "")).strip(),
@@ -47,3 +47,9 @@ def normalize_llm_result(result: dict[str, Any]) -> dict[str, Any]:
             result.get("recommended_action", "continue monitoring")
         ).strip(),
     }
+
+    for diagnostic_field in ("raw_output", "raw_error"):
+        if diagnostic_field in result:
+            normalized[diagnostic_field] = str(result.get(diagnostic_field, "")).strip()
+
+    return normalized
