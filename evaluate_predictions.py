@@ -1,14 +1,14 @@
 from pathlib import Path
+
 import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
-    confusion_matrix,
-    classification_report,
 )
-
 
 PREDICTIONS_PATH = Path("outputs/rag_test_predictions.csv")
 OUTPUT_METRICS_PATH = Path("outputs/rag_evaluation_metrics.txt")
@@ -41,7 +41,7 @@ def main() -> None:
     df["true_mapped"] = df["true_label"].apply(map_true_label)
     df["pred_mapped"] = df["predicted_label"].apply(map_predicted_label)
 
-    # For core binary evaluation, remove uncertain predictions if any.
+    # Selective metrics evaluate only rows where the model made a binary choice.
     binary_df = df[
         df["true_mapped"].isin(["SAFE", "RISKY"])
         & df["pred_mapped"].isin(["SAFE", "RISKY"])
@@ -50,10 +50,22 @@ def main() -> None:
     y_true = binary_df["true_mapped"]
     y_pred = binary_df["pred_mapped"]
 
-    accuracy = accuracy_score(y_true, y_pred)
-    precision = precision_score(y_true, y_pred, pos_label="RISKY")
-    recall = recall_score(y_true, y_pred, pos_label="RISKY")
-    f1 = f1_score(y_true, y_pred, pos_label="RISKY")
+    accuracy = accuracy_score(y_true, y_pred) if len(binary_df) else 0.0
+    precision = (
+        precision_score(y_true, y_pred, pos_label="RISKY", zero_division=0)
+        if len(binary_df)
+        else 0.0
+    )
+    recall = (
+        recall_score(y_true, y_pred, pos_label="RISKY", zero_division=0)
+        if len(binary_df)
+        else 0.0
+    )
+    f1 = (
+        f1_score(y_true, y_pred, pos_label="RISKY", zero_division=0)
+        if len(binary_df)
+        else 0.0
+    )
 
     labels = ["SAFE", "RISKY"]
     cm = confusion_matrix(y_true, y_pred, labels=labels)
@@ -64,16 +76,20 @@ def main() -> None:
     tp = cm[1][1]
 
     false_positive_rate = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+    coverage = len(binary_df) / len(df) if len(df) else 0.0
+    full_set_accuracy = (tn + tp) / len(df) if len(df) else 0.0
 
-    report = classification_report(y_true, y_pred, labels=labels)
+    report = classification_report(y_true, y_pred, labels=labels, zero_division=0)
 
     output = f"""
 RAG Scam Detection Evaluation
 
 Total predictions: {len(df)}
 Binary evaluated rows: {len(binary_df)}
+Coverage: {coverage:.4f}
 
-Accuracy: {accuracy:.4f}
+Selective Accuracy: {accuracy:.4f}
+Full-set Accuracy: {full_set_accuracy:.4f}
 Precision/RISKY: {precision:.4f}
 Recall/RISKY: {recall:.4f}
 F1/RISKY: {f1:.4f}

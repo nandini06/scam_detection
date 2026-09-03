@@ -2,8 +2,10 @@ RAG Scam Detection Evaluation
 
 Total predictions: 10
 Binary evaluated rows: 10
+Coverage: 1.0000
 
-Accuracy: 1.0000
+Selective Accuracy: 1.0000
+Full-set Accuracy: 1.0000
 Precision/RISKY: 1.0000
 Recall/RISKY: 1.0000
 F1/RISKY: 1.0000

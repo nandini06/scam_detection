@@ -10,7 +10,6 @@ from sklearn.metrics import (
     recall_score,
 )
 
-
 PREDICTIONS_DIR = Path("outputs/model_comparison")
 COMBINED_PREDICTIONS_PATH = PREDICTIONS_DIR / "all_model_predictions.csv"
 SUMMARY_CSV_PATH = PREDICTIONS_DIR / "model_comparison_summary.csv"
@@ -32,7 +31,9 @@ SUMMARY_COLUMNS = [
     "top_k",
     "total_rows",
     "binary_evaluated_rows",
+    "coverage",
     "accuracy",
+    "full_set_accuracy",
     "precision_risky",
     "recall_risky",
     "f1_risky",
@@ -117,8 +118,7 @@ def load_predictions() -> pd.DataFrame:
     prediction_paths = sorted(PREDICTIONS_DIR.glob("predictions_*.csv"))
     if not prediction_paths:
         raise FileNotFoundError(
-            "No model-comparison predictions found. "
-            "Run python compare_models.py first."
+            "No model-comparison predictions found. Run python compare_models.py first."
         )
 
     return pd.concat(
@@ -133,9 +133,7 @@ def summarize_experiment(
 ) -> dict[str, Any]:
     group = group.copy()
     total_rows = len(group)
-    group["true_mapped"] = text_series(group, "true_label").apply(
-        map_true_label
-    )
+    group["true_mapped"] = text_series(group, "true_label").apply(map_true_label)
     group["pred_mapped"] = text_series(group, "predicted_label").apply(
         map_predicted_label
     )
@@ -178,6 +176,8 @@ def summarize_experiment(
         tn, fp, fn, tp = (int(value) for value in cm.ravel())
 
     false_positive_rate = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+    coverage = len(binary_df) / total_rows if total_rows else 0.0
+    full_set_accuracy = (tn + tp) / total_rows if total_rows else 0.0
     uncertain_count = int(group["pred_mapped"].eq("UNCERTAIN").sum())
     uncertain_rate = uncertain_count / total_rows if total_rows else 0.0
 
@@ -189,8 +189,7 @@ def summarize_experiment(
     raw_outputs = text_series(group, "raw_output")
     json_failure_count = int(
         (
-            reasons.str.contains("non-JSON", case=False, na=False)
-            | raw_outputs.ne("")
+            reasons.str.contains("non-JSON", case=False, na=False) | raw_outputs.ne("")
         ).sum()
     )
     json_failure_rate = json_failure_count / total_rows if total_rows else 0.0
@@ -220,6 +219,10 @@ def summarize_experiment(
         notes.append("API errors observed; inspect raw_error.")
     if uncertain_rate > 0.5:
         notes.append("High uncertain rate.")
+    if coverage < 1.0:
+        notes.append(
+            "Selective metrics exclude UNCERTAIN predictions; inspect coverage."
+        )
 
     top_k_values = numeric_series(group, "top_k")
     top_k = top_k_values.iloc[0] if not top_k_values.empty else 0
@@ -235,7 +238,9 @@ def summarize_experiment(
         "top_k": top_k,
         "total_rows": total_rows,
         "binary_evaluated_rows": len(binary_df),
+        "coverage": coverage,
         "accuracy": float(accuracy),
+        "full_set_accuracy": full_set_accuracy,
         "precision_risky": float(precision),
         "recall_risky": float(recall),
         "f1_risky": float(f1),
@@ -253,9 +258,7 @@ def summarize_experiment(
         "avg_latency_seconds": float(latencies.mean()) if total_rows else 0.0,
         "min_latency_seconds": float(latencies.min()) if total_rows else 0.0,
         "max_latency_seconds": float(latencies.max()) if total_rows else 0.0,
-        "median_latency_seconds": (
-            float(latencies.median()) if total_rows else 0.0
-        ),
+        "median_latency_seconds": (float(latencies.median()) if total_rows else 0.0),
         "total_runtime_seconds": float(latencies.sum()),
         "first_request_start_timestamp": (
             start_timestamps.min() if not start_timestamps.empty else ""
@@ -266,9 +269,7 @@ def summarize_experiment(
         "avg_input_prompt_chars": float(
             numeric_series(group, "prompt_char_length").mean()
         ),
-        "avg_output_chars": float(
-            numeric_series(group, "output_char_length").mean()
-        ),
+        "avg_output_chars": float(numeric_series(group, "output_char_length").mean()),
         "avg_retrieved_similarity_score": float(
             numeric_series(group, "avg_retrieved_similarity_score").mean()
         ),
@@ -301,9 +302,7 @@ def dataframe_to_markdown(df: pd.DataFrame) -> str:
     header = "| " + " | ".join(df.columns) + " |"
     separator = "| " + " | ".join("---" for _ in df.columns) + " |"
     rows = [
-        "| "
-        + " | ".join(format_value(value) for value in row)
-        + " |"
+        "| " + " | ".join(format_value(value) for value in row) + " |"
         for row in df.itertuples(index=False, name=None)
     ]
     return "\n".join([header, separator, *rows])
@@ -316,7 +315,9 @@ def build_paper_table(summary_df: pd.DataFrame) -> pd.DataFrame:
             "provider",
             "top_k",
             "total_rows",
+            "coverage",
             "accuracy",
+            "full_set_accuracy",
             "precision_risky",
             "recall_risky",
             "f1_risky",
@@ -332,7 +333,9 @@ def build_paper_table(summary_df: pd.DataFrame) -> pd.DataFrame:
         "Provider",
         "Top-k",
         "Total Rows",
-        "Accuracy",
+        "Coverage",
+        "Selective Accuracy",
+        "Full-set Accuracy",
         "Precision/RISKY",
         "Recall/RISKY",
         "F1/RISKY",

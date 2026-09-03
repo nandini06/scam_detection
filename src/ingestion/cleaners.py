@@ -1,5 +1,7 @@
 import pandas as pd
+
 from .config import VALID_LABELS
+
 
 def clean_text_basic(text: object) -> str:
     if pd.isna(text):
@@ -37,48 +39,42 @@ def parse_feature_list(value: object) -> list[str]:
 
 def normalize_label(value: object) -> str:
     if pd.isna(value):
-        return ""
+        return "uncertain"
 
     text = str(value).strip().lower().strip('"').strip("'")
     text = " ".join(text.split())
 
-    # map common variants
+    # Map source labels to the project's safe/risky/uncertain taxonomy.
     replacements = {
-        " scam": "scam",
-        " neutral": "safe",
-        " legitimate": "safe",
-        "scam ": "scam",
-        "neutral ": "safe",
-        "legitimate ": "safe",
-        "scam response": "scam",
-        "potential scam": "suspicious",
-        "slightly suspicious": "scam",
-        "highly suspicious": "scam",
-        "slightly_suspicious": "scam",
-        "hightly_suspicious": "scam",
         "scam": "scam",
         "neutral": "safe",
         "legitimate": "safe",
+        "scam response": "safe",
+        "scam_response": "safe",
+        "potential scam": "scam",
+        "potential_scam": "scam",
+        "slightly suspicious": "scam",
+        "slightly_suspicious": "scam",
+        "highly suspicious": "scam",
+        "highly_suspicious": "scam",
+        "hightly_suspicious": "scam",
+        "suspicious": "scam",
         "standard_opening, identification_request": "safe",
         "identification_request": "safe",
         "standard_opening": "safe",
         "polite_ending": "safe",
-        "potential_scam": "scam",
-        " scam_response": "scam",
-        " dismissing official protocols\"": "scam",
-        " citing urgency\"": "scam",
-        " adhering to protocols\"": "safe",
-        "Scam": "scam",
-        " suggesting a dangerous situation\"": "scam",
-        " emphasizing security and compliance\"": "safe",
-        " ready for further engagement\"": "scam",
-        "suspicious": "scam",
-        "uncertain": "safe",
+        "dismissing official protocols": "scam",
+        "citing urgency": "scam",
+        "adhering to protocols": "safe",
+        "suggesting a dangerous situation": "scam",
+        "emphasizing security and compliance": "safe",
+        "ready for further engagement": "scam",
+        "uncertain": "uncertain",
     }
 
     text = replacements.get(text, text)
 
-    return text if text in VALID_LABELS else "safe"
+    return text if text in VALID_LABELS else "uncertain"
 
 
 def normalize_feature_name(feature: str) -> str:
