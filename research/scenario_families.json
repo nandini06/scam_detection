@@ -1,0 +1,23 @@
+{
+  "description": "Proposed topic grouping from transcript openings and context; no model outputs used. Broad categories intentionally combine legitimate and suspicious variants. IDs with unresolved ordering stay quarantined.",
+  "families": {
+    "events_and_venue": [0, 7, 32, 36, 44, 46],
+    "social_and_neighborhood": [1, 20, 21],
+    "tax_authority": [2, 30, 57],
+    "charity_and_community": [3, 4, 6, 16, 29, 35, 59, 60, 64, 68],
+    "bank_account_verification": [5, 27, 50],
+    "technology_support_and_security": [8, 10, 28, 33, 37, 40, 41, 51, 56, 61, 63, 65, 66],
+    "product_inquiry_and_feedback": [9, 38],
+    "healthcare_appointment": [15],
+    "workplace_and_supplier": [17, 49],
+    "recruitment": [26],
+    "emergency_family_and_authority": [31, 52, 54, 55, 58],
+    "investment": [34, 47, 67],
+    "prize": [39],
+    "subscription_and_license": [42, 48],
+    "insurance": [43],
+    "utilities_payment": [45],
+    "legal_and_regulatory": [53, 62]
+  },
+  "quarantined_conversation_ids": [18, 19, 22, 23, 24, 25]
+}
