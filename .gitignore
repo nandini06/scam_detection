@@ -1,4 +1,17 @@
 .env
+.env.*
+!.env.example
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
 /research_artifacts/
+/private-benchmark/
+/private-response*/
+/llm-benchmark/
+/llm-responses/
+/scam-llm-responses/
+requests.jsonl
+references.jsonl
+*.ledger.jsonl
+*.responses.jsonl
