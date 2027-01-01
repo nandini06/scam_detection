@@ -1,0 +1,4 @@
+model,requests,input_tokens,output_tokens,estimated_cost_usd
+openai,710,225770,8357,0.53511
+claude,710,364039,49117,1.219248
+deepseek,710,248135,6302,0.0820029
