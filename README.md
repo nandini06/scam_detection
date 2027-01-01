@@ -24,3 +24,8 @@ python -m unittest discover -s tests -v
 See the linked research documents for the dataset audit, experiment commands and benchmark preparation. Start with the hosted inference dry run (no API calls); only execute paid requests after reviewing the budget and permissions. The private benchmark and all hosted responses/ledgers must stay outside the repository. API keys belong in local environment variables, never in source files.
 
 Historical scripts and artifacts are preserved for reproducibility. Do not mix archived scores with the current benchmark or run the manual probes as automated tests.
+
+
+## Measured results
+
+See [research results](research/results/README.md) for the completed matched LLM benchmark and earlier offline evaluation summaries.

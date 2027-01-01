@@ -78,3 +78,8 @@ a conservative request/token budget and get approval before sending data or
 spending money. Use credentials securely configured as environment variables;
 never commit or paste them into the repo. Local model inference is an
 alternative. The benchmark itself does not transmit anything.
+
+
+## Completed hosted experiment
+
+The historical preparation-stage text above preceded hosted inference. See the [January 1, 2027 aggregate results](../results/llm/README.md) for actual measured performance, costs, context ablation, and limitations.

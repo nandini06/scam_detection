@@ -1,0 +1,57 @@
+{
+  "run_date": "2027-01-01",
+  "benchmark_plan": {
+    "calls": 355,
+    "requests_per_model": 710,
+    "requests_by_context": {
+      "full": 355,
+      "last8": 355
+    },
+    "calls_by_cohort": {
+      "icfd": 106,
+      "pilot": 249
+    },
+    "reference_labels": {
+      "icfd": {
+        "1": 33,
+        "0": 73
+      },
+      "pilot": {
+        "0": 159,
+        "1": 90
+      }
+    },
+    "prompt_utf8_bytes": 964597,
+    "prompt_whitespace_words": 152842,
+    "request_sha256": "b905aa23d8f8defc74571cb17d03515fa7ba2555dac3f60c65fe6aa972df60c2",
+    "system_sha256": "cccd08673dc8c45275e52ba25d963b2233542e2b73203677245a2d5b122c29db",
+    "training_n": 15700
+  },
+  "hosted_run": {
+    "openai": {
+      "completed": 710,
+      "estimated_cost_usd": "0.535110",
+      "input_rate_per_million": "2",
+      "output_rate_per_million": "10"
+    },
+    "claude": {
+      "completed": 710,
+      "estimated_cost_usd": "1.219248",
+      "input_rate_per_million": "2",
+      "output_rate_per_million": "10"
+    },
+    "deepseek": {
+      "completed": 710,
+      "estimated_cost_usd": "0.0820029",
+      "input_rate_per_million": "0.3",
+      "output_rate_per_million": "1.2"
+    }
+  },
+  "aggregate_sha256": {
+    "claude.metrics.json": "a9fedd9f394aa5e4281490d2324eb9fc2e4414420aeb1a51f723f06350e8c7db",
+    "deepseek.metrics.json": "a8d5741c854366ecdb45a31b9ce7fda6cb1d8cea980d9a138438973107347fd7",
+    "openai.metrics.json": "59829fab12eb3c4b7b91fddf097a78e502c5884d1d9a143c22fb7e3388f7a7e7",
+    "tfidf.metrics.json": "95d7153f8be7fd318abf0178e9a589613d5aa404a670964391247581dff771ba"
+  },
+  "provenance": "User-run hosted inference on the frozen benchmark; aggregate JSON files supplied by the researcher. Local baseline generated during benchmark preparation. Rate estimates from runner, not invoices. No per-case data included."
+}

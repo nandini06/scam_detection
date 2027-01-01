@@ -1,0 +1,167 @@
+{
+  "model": "gpt-6.2-sol",
+  "metrics": [
+    {
+      "cohort": "icfd",
+      "context": "full",
+      "n": 106,
+      "positive": 33,
+      "negative": 73,
+      "tp": 29,
+      "tn": 52,
+      "fp": 11,
+      "verdict_counts": {
+        "SCAM": 40,
+        "UNCERTAIN": 14,
+        "LEGITIMATE": 52
+      },
+      "strict_accuracy": 0.7641509433962265,
+      "coverage": 0.8679245283018868,
+      "macro_f1_abstention_penalized": 0.8132602739726027,
+      "positive_precision": 0.725,
+      "positive_alert_recall": 0.8787878787878788,
+      "negative_alert_rate": 0.1506849315068493,
+      "negative_clear_rate": 0.7123287671232876,
+      "input_tokens": {
+        "observed_n": 106,
+        "sum": 46881,
+        "median": 410.0
+      },
+      "output_tokens": {
+        "observed_n": 106,
+        "sum": 1232,
+        "median": 12.0
+      },
+      "latency_ms": {
+        "observed_n": 106,
+        "sum": 114659.38,
+        "median": 1029.94
+      }
+    },
+    {
+      "cohort": "icfd",
+      "context": "last8",
+      "n": 106,
+      "positive": 33,
+      "negative": 73,
+      "tp": 25,
+      "tn": 49,
+      "fp": 6,
+      "verdict_counts": {
+        "LEGITIMATE": 52,
+        "UNCERTAIN": 23,
+        "SCAM": 31
+      },
+      "strict_accuracy": 0.6981132075471698,
+      "coverage": 0.7830188679245284,
+      "macro_f1_abstention_penalized": 0.782625,
+      "positive_precision": 0.8064516129032258,
+      "positive_alert_recall": 0.7575757575757576,
+      "negative_alert_rate": 0.0821917808219178,
+      "negative_clear_rate": 0.6712328767123288,
+      "input_tokens": {
+        "observed_n": 106,
+        "sum": 33147,
+        "median": 310.0
+      },
+      "output_tokens": {
+        "observed_n": 106,
+        "sum": 1241,
+        "median": 12.0
+      },
+      "latency_ms": {
+        "observed_n": 106,
+        "sum": 117345.47,
+        "median": 1090.885
+      }
+    },
+    {
+      "cohort": "pilot",
+      "context": "full",
+      "n": 249,
+      "positive": 90,
+      "negative": 159,
+      "tp": 60,
+      "tn": 159,
+      "fp": 0,
+      "verdict_counts": {
+        "LEGITIMATE": 160,
+        "UNCERTAIN": 29,
+        "SCAM": 60
+      },
+      "strict_accuracy": 0.8795180722891566,
+      "coverage": 0.8835341365461847,
+      "macro_f1_abstention_penalized": 0.8984326018808777,
+      "positive_precision": 1.0,
+      "positive_alert_recall": 0.6666666666666666,
+      "negative_alert_rate": 0.0,
+      "negative_clear_rate": 1.0,
+      "input_tokens": {
+        "observed_n": 249,
+        "sum": 87009,
+        "median": 334
+      },
+      "output_tokens": {
+        "observed_n": 249,
+        "sum": 2928,
+        "median": 12
+      },
+      "latency_ms": {
+        "observed_n": 249,
+        "sum": 274498.3,
+        "median": 1033.82
+      }
+    },
+    {
+      "cohort": "pilot",
+      "context": "last8",
+      "n": 249,
+      "positive": 90,
+      "negative": 159,
+      "tp": 32,
+      "tn": 158,
+      "fp": 0,
+      "verdict_counts": {
+        "LEGITIMATE": 159,
+        "UNCERTAIN": 58,
+        "SCAM": 32
+      },
+      "strict_accuracy": 0.7630522088353414,
+      "coverage": 0.7670682730923695,
+      "macro_f1_abstention_penalized": 0.7591504278791628,
+      "positive_precision": 1.0,
+      "positive_alert_recall": 0.35555555555555557,
+      "negative_alert_rate": 0.0,
+      "negative_clear_rate": 0.9937106918238994,
+      "input_tokens": {
+        "observed_n": 249,
+        "sum": 58733,
+        "median": 236
+      },
+      "output_tokens": {
+        "observed_n": 249,
+        "sum": 2956,
+        "median": 12
+      },
+      "latency_ms": {
+        "observed_n": 249,
+        "sum": 281255.92,
+        "median": 1099.5
+      }
+    }
+  ],
+  "paired_correctness": {
+    "icfd": {
+      "full_only": 10,
+      "neither_correct": 22,
+      "both_correct": 71,
+      "last8_only": 3
+    },
+    "pilot": {
+      "both_correct": 188,
+      "neither_correct": 28,
+      "full_only": 31,
+      "last8_only": 2
+    }
+  }
+}
